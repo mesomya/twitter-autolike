@@ -1,10 +1,10 @@
 {
   "manifest_version": 3,
-  "name": "Narcissist",
+  "name": "Twitter AutoLike",
   "version": "1.0.0",
-  "description": "Automatically likes your own tweets because self-love is important",
+  "description": "Automatically likes your own tweets on Twitter/X",
   "author": "somyatwts",
-  "homepage_url": "https://github.com/somyatwts/narcissist",
+  "homepage_url": "https://github.com/somyatwts/twitter-autolike",
   "icons": {
     "16": "icons/icon16.png",
     "48": "icons/icon48.png",

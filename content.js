@@ -1,5 +1,5 @@
 (() => {
-  const EXTENSION_NAME = "Narcissist";
+  const EXTENSION_NAME = "Twitter AutoLike";
   const DEFAULT_USERNAME = "somyatwts";
   const LIKE_DELAY_MS = 800;
   const DEBOUNCE_MS = 500;
