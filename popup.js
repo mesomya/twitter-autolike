@@ -6,7 +6,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   chrome.storage.sync.get(["enabled", "username"], (result) => {
     enabledToggle.checked = result.enabled !== false;
-    usernameInput.value = result.username || "somyatwts";
+    usernameInput.value = result.username || "";
   });
 
   saveBtn.addEventListener("click", () => {

@@ -1,6 +1,6 @@
 (() => {
   const EXTENSION_NAME = "Twitter AutoLike";
-  const DEFAULT_USERNAME = "somyatwts";
+  const DEFAULT_USERNAME = "";
   const LIKE_DELAY_MS = 800;
   const DEBOUNCE_MS = 500;
   const MAX_CACHED_TWEETS = 1000;
@@ -99,7 +99,7 @@
   }
 
   function processVisibleTweets() {
-    if (!isEnabled) return;
+    if (!isEnabled || !username) return;
 
     const tweets = document.querySelectorAll('article[data-testid="tweet"]');
 
