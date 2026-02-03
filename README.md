@@ -16,7 +16,7 @@ A Chrome extension that automatically likes your own tweets on Twitter/X.
 
 1. Download or clone this repository
    ```bash
-   git clone https://github.com/somyatwts/twitter-autolike.git
+   git clone https://github.com/mesomya/twitter-autolike.git
    ```
 
 2. Open Chrome and go to `chrome://extensions`
