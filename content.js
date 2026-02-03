@@ -1,12 +1,11 @@
 (() => {
   const EXTENSION_NAME = "Twitter AutoLike";
-  const DEFAULT_USERNAME = "";
   const LIKE_DELAY_MS = 800;
   const DEBOUNCE_MS = 500;
   const MAX_CACHED_TWEETS = 1000;
 
   let isEnabled = true;
-  let username = DEFAULT_USERNAME;
+  let username = "";
   const likedTweets = new Set();
   let debounceTimer = null;
 
@@ -23,8 +22,11 @@
     if (typeof chrome !== "undefined" && chrome.storage) {
       chrome.storage.sync.get(["enabled", "username"], (result) => {
         isEnabled = result.enabled !== false;
-        username = result.username || DEFAULT_USERNAME;
+        username = (result.username || "").toLowerCase().trim();
         log(`Loaded settings - Enabled: ${isEnabled}, Username: @${username}`);
+        if (username) {
+          processVisibleTweets();
+        }
       });
 
       chrome.storage.onChanged.addListener((changes) => {
@@ -33,8 +35,11 @@
           log(`Status changed: ${isEnabled ? "Enabled" : "Disabled"}`);
         }
         if (changes.username) {
-          username = changes.username.newValue || DEFAULT_USERNAME;
+          username = (changes.username.newValue || "").toLowerCase().trim();
           log(`Username changed to: @${username}`);
+          if (username) {
+            processVisibleTweets();
+          }
         }
       });
     }
@@ -52,13 +57,34 @@
   }
 
   function isMyTweet(tweet) {
-    const authorLink = tweet.querySelector(
-      'div[data-testid="User-Name"] a[role="link"]'
-    );
-    if (!authorLink) return false;
+    const allLinks = tweet.querySelectorAll('a[role="link"]');
+    
+    for (const link of allLinks) {
+      const href = link.getAttribute("href");
+      if (!href) continue;
+      
+      const normalizedHref = href.toLowerCase();
+      if (
+        normalizedHref === `/${username}` ||
+        normalizedHref === `/${username}/` ||
+        normalizedHref.startsWith(`/${username}/status/`)
+      ) {
+        const isInUserNameArea = link.closest('[data-testid="User-Name"]');
+        if (isInUserNameArea) {
+          return true;
+        }
+      }
+    }
 
-    const href = authorLink.getAttribute("href");
-    return href === `/${username}` || href === `/${username}/`;
+    const userNameDiv = tweet.querySelector('[data-testid="User-Name"]');
+    if (userNameDiv) {
+      const text = userNameDiv.textContent.toLowerCase();
+      if (text.includes(`@${username}`)) {
+        return true;
+      }
+    }
+
+    return false;
   }
 
   function isAlreadyLiked(tweet) {
@@ -99,23 +125,29 @@
   }
 
   function processVisibleTweets() {
-    if (!isEnabled || !username) return;
+    if (!isEnabled || !username) {
+      log(`Skipping - Enabled: ${isEnabled}, Username: "${username}"`);
+      return;
+    }
 
     const tweets = document.querySelectorAll('article[data-testid="tweet"]');
+    log(`Found ${tweets.length} tweets on page`);
 
     tweets.forEach((tweet) => {
-      if (!isMyTweet(tweet)) return;
-
+      const isMine = isMyTweet(tweet);
       const tweetId = getTweetId(tweet);
+      
+      if (!isMine) return;
       if (!tweetId) return;
-
       if (likedTweets.has(tweetId)) return;
 
       if (isAlreadyLiked(tweet)) {
         likedTweets.add(tweetId);
+        log(`Tweet ${tweetId} already liked`);
         return;
       }
 
+      log(`Found my tweet: ${tweetId}, will like it`);
       likedTweets.add(tweetId);
 
       setTimeout(() => {
@@ -138,19 +170,8 @@
   function init() {
     loadSettings();
 
-    const observer = new MutationObserver((mutations) => {
-      const hasNewTweets = mutations.some((mutation) =>
-        Array.from(mutation.addedNodes).some(
-          (node) =>
-            node.nodeType === 1 &&
-            (node.matches?.('article[data-testid="tweet"]') ||
-              node.querySelector?.('article[data-testid="tweet"]'))
-        )
-      );
-
-      if (hasNewTweets) {
-        debouncedProcess();
-      }
+    const observer = new MutationObserver(() => {
+      debouncedProcess();
     });
 
     if (document.body) {
@@ -167,9 +188,9 @@
       });
     }
 
-    setTimeout(processVisibleTweets, 1000);
+    setTimeout(processVisibleTweets, 2000);
 
-    log(`Initialized for @${username}`);
+    log(`Initialized, waiting for settings...`);
   }
 
   init();
